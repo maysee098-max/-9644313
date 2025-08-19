@@ -1,0 +1,48 @@
+-- 缓存服务
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
+
+-- 全局变量
+_G.ED_AntiKick = {
+    SendNotifications = true, -- 设置为true以接收通知
+    Enabled = true -- 是否启用保护
+}
+
+-- 发送通知的函数
+local function sendNotification(title, text, iconId, duration)
+    if _G.ED_AntiKick.SendNotifications then
+        StarterGui:SetCore("SendNotification", {
+            Title = title,
+            Text = text,
+            Icon = iconId and "rbxassetid://" .. iconId or nil,
+            Duration = duration or 3,
+        })
+    end
+end
+
+-- 尝试检测踢人事件的函数
+local function monitorKickEvents()
+    -- 监听玩家移除事件
+    Players.PlayerRemoving:Connect(function(player)
+        if player == LocalPlayer and _G.ED_AntiKick.Enabled then
+            sendNotification("小白", "检测到玩家离开事件", 6238540373, 3)
+        end
+    end)
+    
+    -- 监听可能的踢人提示
+    LocalPlayer.PlayerGui.ChildAdded:Connect(function(child)
+        if _G.ED_AntiKick.Enabled and child:IsA("ScreenGui") then
+            -- 简单检测是否为踢人提示界面
+            if string.find(string.lower(child.Name), "kick") or 
+               string.find(string.lower(child.Name), "ban") then
+                sendNotification("小白", "检测到可能的踢人提示", 6238540373, 3)
+                -- 在官方环境中不能阻止系统操作，所以这里只能提示
+            end
+        end
+    end)
+end
+
+-- 初始化
+monitorKickEvents()
+sendNotification("小白", "反踢监控已启动", 6238537240, 2)
